@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zain Mobile Center Receipt</title>
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f4f4f4;
+    padding:20px;
+}
+
+.container{
+    max-width:380px;
+    margin:auto;
+}
+
+input, button{
+    width:100%;
+    padding:8px;
+    margin:5px 0;
+    font-size:14px;
+}
+
+button{
+    background:black;
+    color:white;
+    border:none;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.receipt{
+    width:80mm;
+    min-height:380px; /* Slip thoda chhota */
+    background:white;
+    padding:15px;
+    margin-top:20px;
+    font-size:16px;
+    line-height:1.5;
+    border-radius:6px;
+    box-shadow:0 0 8px rgba(0,0,0,0.15);
+    letter-spacing:0.5px;
+}
+
+.center{
+    text-align:center;
+}
+
+.line{
+    border-top:1px dashed black;
+    margin:10px 0;
+}
+
+.bold{
+    font-weight:bold;
+}
+
+.bold-heading{
+    font-weight:bold;
+    font-size:17px; /* Headings thoda mota */
+}
+
+label{
+    font-weight:bold;
+    margin-top:10px;
+    display:block;
+}
+
+.autocomplete-suggestions{
+    border:1px solid #999;
+    max-height:120px;
+    overflow-y:auto;
+    position:absolute;
+    background:white;
+    z-index:1000;
+}
+
+.autocomplete-suggestion{
+    padding:5px;
+    cursor:pointer;
+}
+
+.autocomplete-suggestion:hover{
+    background:#e0e0e0;
+}
+
+@media print{
+    .controls{
+        display:none;
+    }
+    body{
+        background:white;
+        margin:0;
+    }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="controls">
+<label>Institution</label>
+<input type="text" id="institutionSelect" placeholder="Type to search">
+<input type="text" id="newInstitution" placeholder="Add New Institution">
+<button onclick="addInstitution()">Add Institution</button>
+
+<label>Customer Name</label>
+<input type="text" id="customer">
+
+<label>Phone</label>
+<input type="text" id="phone">
+
+<label>Customer ID</label>
+<input type="text" id="cid">
+
+<label>Transaction ID (Optional)</label>
+<input type="text" id="tid">
+
+<label>Payment Source</label>
+<input type="text" id="paymentSelect" placeholder="Type to search">
+<input type="text" id="newPayment" placeholder="Add New Payment">
+<button onclick="addPayment()">Add Payment</button>
+
+<label>Amount</label>
+<input type="number" id="amount">
+
+<button onclick="generateReceipt()">Generate Receipt</button>
+<button onclick="window.print()">Print Receipt</button>
+</div>
+
+<div id="receiptArea"></div>
+</div>
+
+<script>
+// Serial
+let serial = localStorage.getItem("serial") ? parseInt(localStorage.getItem("serial")) : 150;
+
+// Saved dropdown data
+let institutions = JSON.parse(localStorage.getItem("institutions")) || ["LESCO"];
+let payments = JSON.parse(localStorage.getItem("payments")) || ["Konnect"];
+
+// Autocomplete function
+function setupAutocomplete(input, list){
+    input.addEventListener("input", function(){
+        closeAllLists();
+        if(!this.value) return false;
+        let val = this.value.toLowerCase();
+        let divList = document.createElement("DIV");
+        divList.setAttribute("class","autocomplete-suggestions");
+        this.parentNode.appendChild(divList);
+        list.forEach(item=>{
+            if(item.toLowerCase().includes(val)){
+                let itemDiv = document.createElement("DIV");
+                itemDiv.innerHTML = item;
+                itemDiv.setAttribute("class","autocomplete-suggestion");
+                itemDiv.addEventListener("click", ()=>{
+                    input.value = item;
+                    closeAllLists();
+                });
+                divList.appendChild(itemDiv);
+            }
+        });
+    });
+
+    function closeAllLists(){
+        let items = document.getElementsByClassName("autocomplete-suggestions");
+        for(let i=0;i<items.length;i++) items[i].parentNode.removeChild(items[i]);
+    }
+
+    document.addEventListener("click", function(e){
+        closeAllLists();
+    });
+}
+
+setupAutocomplete(document.getElementById("institutionSelect"), institutions);
+setupAutocomplete(document.getElementById("paymentSelect"), payments);
+
+function addInstitution(){
+    let val=document.getElementById("newInstitution").value.trim();
+    if(val!=="" && !institutions.includes(val)){
+        institutions.push(val);
+        localStorage.setItem("institutions",JSON.stringify(institutions));
+        document.getElementById("newInstitution").value="";
+        alert("Institution added!");
+    }
+}
+
+function addPayment(){
+    let val=document.getElementById("newPayment").value.trim();
+    if(val!=="" && !payments.includes(val)){
+        payments.push(val);
+        localStorage.setItem("payments",JSON.stringify(payments));
+        document.getElementById("newPayment").value="";
+        alert("Payment Source added!");
+    }
+}
+
+function generateReceipt(){
+    let date = new Date().toLocaleString();
+    let inst=document.getElementById("institutionSelect").value;
+    let cust=document.getElementById("customer").value;
+    let phone=document.getElementById("phone").value;
+    let cid=document.getElementById("cid").value;
+    let tid=document.getElementById("tid").value;
+    let pay=document.getElementById("paymentSelect").value;
+    let amt=document.getElementById("amount").value;
+    let transactionLine = tid ? "<b>Transaction ID:</b> "+tid+"<br>" : "";
+
+    document.getElementById("receiptArea").innerHTML=
+    "<div class='receipt'>"+
+    "<div class='center bold-heading'>Zain Mobile Center</div>"+
+    "<div class='center'>Phone: 03060333484</div>"+
+    "<div class='center'>Manga Mandi Lahore</div>"+
+    "<div class='line'></div>"+
+    "<b>Receipt No:</b> RS-"+serial+"<br>"+
+    "<b>Date:</b> "+date+
+    "<div class='line'></div>"+
+    "<b>Institution:</b> <span class='bold-heading'>"+inst+"</span><br>"+
+    "<b>Customer:</b> <span class='bold-heading'>"+cust+"</span><br>"+
+    "<b>Phone:</b> "+phone+"<br>"+
+    "<b>Customer ID:</b> "+cid+"<br>"+
+    transactionLine+
+    "<div class='line'></div>"+
+    "<b>Payment Source:</b> "+pay+"<br>"+
+    "<b>Amount:</b> Rs. "+amt+"<br>"+
+    "<div class='line'></div>"+
+    "</div>";
+
+    serial++;
+    localStorage.setItem("serial",serial);
+}
+</script>
+</body>
+</html>
